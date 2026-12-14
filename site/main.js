@@ -130,7 +130,14 @@ $('#open').onclick = () => {
   const right = screenX + outerWidth / 2 <= leftEdge + screen.availWidth / 2
   const left = leftEdge + (right ? screen.availWidth - w - 24 : 24)
   const top = (screen.availTop || 0) + Math.round((screen.availHeight - h) / 2)
-  const popup = window.open(location.href, '_blank', ['popup', 'width=' + w, 'height=' + h, 'left=' + left, 'top=' + top].join(','))
+  const features = ['popup', 'width=' + w, 'height=' + h, 'left=' + left, 'top=' + top]
+  let popup
+  try {
+    popup = window.open(location.href, '_blank', features.join(','))
+  } catch {
+    // Embedded browsers may throw instead of returning null.
+    popup = null
+  }
   if (!popup) return inform('Popup blocked. Duplicate this tab and drag it into its own window, or allow popups and try again. Solo still works.')
   notice.hidden = true
 }
@@ -153,7 +160,7 @@ function hit(event) {
   return cores.find(c => c.id === id && Math.hypot(event.clientX + x - c.x, event.clientY + y - c.y) < Math.max(34, c.size * .53))
 }
 canvas.onpointerdown = event => {
-  if (!event.isPrimary || event.button) return
+  if (!event.isPrimary || event.button || drag) return
   const core = hit(event)
   if (!core) return pulse(self.view.x + event.clientX, self.view.y + event.clientY)
   canvas.setPointerCapture(event.pointerId)

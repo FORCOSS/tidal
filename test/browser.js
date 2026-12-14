@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import { serve } from '../scripts/serve.js'
 import { layout } from '../site/world.js'
 
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--screen-info={800x600}'] })
 const server = serve('dist', 0, '/tidal/')
 await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port + '/tidal/'
@@ -97,6 +97,13 @@ try {
   await page.click('button:text("Braid")')
   await other.waitForSelector('button:text("Braid")[aria-pressed=true]')
   await compare(page, other)
+  // A pulse emitted in the popup reaches both views at the same world location.
+  await other.click('#pause')
+  await page.waitForSelector('[aria-label="Pause motion"]')
+  await other.mouse.click(180, 160)
+  await other.click('#pause')
+  await page.waitForSelector('[aria-label="Play motion"]')
+  await compare(page, other)
   await other.close()
   await status(page, 'Solo')
   const reopened = await popup(page)
@@ -158,6 +165,7 @@ try {
     console.log('Side by side', origin, dest)
     assert.equal(dest.x - origin.x, origin.w + 5)
     assert.equal(dest.y, origin.y)
+    await left.mouse.move(8, 160)
     await shot(left, 'left')
     await shot(right, 'right')
     await pair.close()
@@ -170,6 +178,19 @@ try {
   await wide.goto(url)
   await frame(wide)
   await shot(wide, 'solo')
+  await wide.click('button:text("Bloom")')
+  await wide.mouse.move(5, 180)
+  await shot(wide, 'bloom')
+  await wide.click('button:text("Orbit")')
+  for (const [from, to] of [[364, 562], [916, 718]]) {
+    await wide.mouse.move(from, from < 640 ? 431 : 333)
+    await wide.mouse.down()
+    await wide.mouse.move(to, from < 640 ? 425 : 340, { steps: 6 })
+    await wide.mouse.up()
+  }
+  await wide.mouse.move(1, 200)
+  await frame(wide)
+  await shot(wide, 'ring')
   await desktop.close()
   assert.deepEqual(errors, [])
   console.log('Browser checks passed')
