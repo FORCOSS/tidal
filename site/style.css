@@ -1,0 +1,74 @@
+* { box-sizing: border-box }
+:root { color-scheme: dark; font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f7f8ff; background: #070811; --edge: clamp(18px, 3vw, 48px) }
+body, h1, p { margin: 0 }
+body { overflow: hidden; user-select: none }
+canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; cursor: crosshair }
+header, footer, nav, .tools, #palette, #patterns, h1, button, #status, aside:not([hidden]) { display: flex; align-items: center }
+header, footer { position: fixed; left: var(--edge); right: var(--edge); pointer-events: none; gap: 20px }
+header { top: clamp(18px, 3.8vh, 40px) }
+h1 { font-size: 27px; letter-spacing: -1.35px; gap: 10px; font-weight: 600 }
+h1 img { width: 38px }
+#status { font-size: 13px; color: #c2c3d1; gap: 9px; border-left: 1px solid #ffffff30; padding: 3px 0 3px 19px }
+#status:before { content: ""; background: #83e3c1; width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 10px #66ecb883 }
+nav, .tools { margin-left: auto; gap: 10px }
+button { pointer-events: auto; justify-content: center; gap: 9px; color: #dedeea; cursor: pointer; font: 500 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #141622cc; border: 1px solid #ffffff21; border-radius: 40px; height: 43px; min-width: 43px; padding: 0 }
+button:hover { background-color: #303345; color: white }
+button:focus-visible, canvas:focus-visible { outline: 2px solid #99c5ff; outline-offset: 3px }
+canvas:focus-visible { outline-offset: -3px }
+button[hidden] { display: none }
+svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none }
+#open { color: #0c0d16; background: #f4f4fb; padding: 0 19px; margin-left: 5px; font-weight: 600; letter-spacing: -.3px }
+#open:hover { background: #d7ddff }
+footer { bottom: clamp(20px, 4.5vh, 52px); height: 54px }
+.center { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap }
+#hint { font-size: 13px; color: #b0b2c5; margin-bottom: 17px; text-shadow: 0 1px 5px black }
+#patterns, #palette { border: 1px solid #ffffff24; background: #121420d9; padding: 5px; border-radius: 40px; backdrop-filter: blur(16px); pointer-events: auto }
+#patterns button { background: none; border-color: transparent; padding: 0 20px; color: #acafc3; height: 42px }
+#patterns button:hover { color: white }
+#patterns button[aria-pressed=true] { background: #303344; border-color: #ffffff19; color: white }
+#palette { gap: 5px; padding: 6px 10px }
+#palette button { background: none; border-color: transparent; min-width: 30px; height: 30px }
+#palette button:after { content: ""; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(125deg, var(--a) 25%, var(--b) 75%) }
+#palette button[aria-pressed=true] { border-color: #edeef7 }
+#palette button:hover:after { filter: brightness(1.3) }
+dialog, aside { background: #121420f5; color: #ecedff; border: 1px solid #ffffff29; border-radius: 23px; box-shadow: 0 16px 70px #0006; font-size: 15px; line-height: 1.55 }
+dialog { width: min(440px,92vw); max-height: 88dvh; padding: 28px }
+dialog button { float: right; margin: -8px -8px 0 5px }
+dialog h2 { margin: 0; letter-spacing: -.8px }
+dialog p { color: #c7c9dc; margin-top: 15px }
+dialog::backdrop { background: #03030a99; backdrop-filter: blur(9px) }
+aside { position: fixed; top: 88px; right: var(--edge); width: min(400px,90vw); padding: 14px 14px 14px 20px; gap: 10px; z-index: 1; user-select: text }
+@media (max-width: 730px) {
+  footer { bottom: 16px; height: 40px }
+  .center { bottom: 54px }
+  #patterns button { padding: 0 14px; height: 38px }
+  #hint { margin-bottom: 12px; font-size: 12px }
+  nav, .tools { gap: 6px }
+  h1 { font-size: 23px; gap: 6px }
+  h1 img { width: 30px }
+  button { min-width: 37px; height: 37px; font-size: 13px }
+  #open { padding: 0 12px; margin: 0 }
+  #palette { padding: 4px 8px }
+}
+@media (max-width: 500px) {
+  #status { position: absolute; top: 43px; left: 4px; padding: 0; border: 0; font-size: 12px }
+  header { gap: 4px }
+}
+@media (max-height: 540px) {
+  header { top: 10px }
+  footer { bottom: 10px }
+  #hint { display: none }
+  .center { bottom: 0 }
+  #patterns button { padding: 0 10px }
+}
+@media (max-height: 540px) and (max-width: 630px) {
+  #patterns button { font-size: 0; gap: 0; padding: 0 6px }
+  #palette { padding: 3px; gap: 0 }
+  .tools { gap: 3px }
+  :root { --edge: 8px }
+}
+@media (max-width: 365px) {
+  #open svg { display: none }
+  #patterns button { padding: 0 9px }
+  :root { --edge: 10px }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "tidal-windows",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "build": "node scripts/build.js",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

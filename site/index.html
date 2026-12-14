@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070811">
+  <title>Tidal — A shared particle field</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <canvas tabindex="0" aria-label="Particle field. Use arrows to move your core, Space to pulse."></canvas>
+  <header>
+    <h1><img src="./mark.svg" alt="">Tidal</h1>
+    <span id="status" role="status">Solo</span>
+    <nav aria-label="Window controls">
+      <button id="help" aria-label="How to play" title="How to play"><svg><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 2.8v.1"/></svg></button>
+      <button id="pause" aria-label="Pause motion" title="Pause motion"><svg><path d="M9 6v12m6-12v12" stroke-width="3.3"/></svg></button>
+      <button id="open"><svg><rect x="9" y="4" width="12" height="12" rx="2"/><path d="M15 19v.5a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2v-9a1 1 0 0 1 1-1h1.5"/></svg>Open window</button>
+    </nav>
+  </header>
+  <aside id="notice" hidden><span role="alert"></span><button aria-label="Dismiss"><svg><path d="m6 6 12 12M6 18 18 6"/></svg></button></aside>
+  <footer>
+    <div id="palette" role="group" aria-label="Colors">
+      <button aria-label="Dusk" title="Dusk" aria-pressed="true"></button>
+      <button aria-label="Lagoon" title="Lagoon" aria-pressed="false"></button>
+      <button aria-label="Solar" title="Solar" aria-pressed="false"></button>
+    </div>
+    <div class="center">
+      <p id="hint">Drag a core or click anywhere to pulse</p>
+      <div id="patterns" role="group" aria-label="Flow pattern">
+        <button aria-pressed="true"><svg><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-38 12 12)"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></svg>Orbit</button>
+        <button aria-pressed="false"><svg><path d="M2 8C10 0 14 24 22 16M2 16C10 24 14 0 22 8"/></svg>Braid</button>
+        <button aria-pressed="false"><svg><ellipse cx="12" cy="12" rx="4" ry="10"/><ellipse cx="12" cy="12" rx="4" ry="10" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="4" ry="10" transform="rotate(-60 12 12)"/></svg>Bloom</button>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="reset" title="Reset positions" aria-label="Reset positions"><svg><path d="M4 5v5h5M4.6 9a8 8 0 1 1 .3 7"/></svg></button>
+      <button id="expand" title="Full screen" aria-label="Full screen"><svg><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+    </div>
+  </footer>
+  <dialog aria-labelledby="guide">
+    <button aria-label="Close"><svg><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <h2 id="guide">Playing with Tidal</h2>
+    <p>Drag a bright core to bend the current. Tap empty space to send a wave through the dust. Try a different flow or color pair.</p>
+    <p><strong>Open window</strong> gives each window a core. Move the windows side by side, then overlap them. Bring the cores close to tighten the current. Close one to return to solo.</p>
+    <p>If you get a tab, drag it into its own window. Keep both windows at the same zoom on one display for the closest match.</p>
+    <p>With the field focused, use the arrow keys to move a core and Space to pulse. In solo, press X to switch cores.</p>
+  </dialog>
+</body>
+</html>
