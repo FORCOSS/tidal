@@ -2,7 +2,14 @@
 
 Drag two stars together until they share a ring. Then open a second browser window and pull the same stream across your desktop.
 
-![Two glowing spiral cores connected by a current of particles](docs/solo.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/solo.png">
+  <img src="docs/two-windows.webp" width="800" alt="Two browser windows move together, sharing a continuous stream of blue and orange particles.">
+</picture>
+
+[Download the 15-second demo](https://github.com/FORCOSS/tidal/raw/refs/heads/main/docs/two-windows.mp4) · MP4 · 1600 × 1000 · 30 fps · 30 MiB
+
+The demo combines synchronized captures of two Chrome windows on a virtual desktop. The window frames and pointer were added during editing.
 
 ## Run it
 
@@ -13,7 +20,18 @@ With Node.js 22 or newer, run `npm start` and open [127.0.0.1:4173](http://127.0
 - **One display** · Resize the first window to about half the screen before opening the second. If a browser creates a tab, detach it. If it blocks the popup, duplicate the tab manually and detach it. Use the same browser profile and URL.
 - **Keyboard** · Focus the field with Tab. Move with the arrow keys, switch cores in solo with X, and pulse with Space. Escape closes help. Reduced motion starts the field paused. Positions and patterns remain editable.
 
+## Screenshots
+
+![Orbit in a single window](docs/solo.png)
+
+<p><img width="49%" src="docs/bloom.png" alt="Bloom draws petals around each core"> <img width="49%" src="docs/ring.png" alt="Two nearby cores share a ring"></p>
+
+<details>
+<summary>Explore both sides of the same stream</summary>
+
 <p><img width="49%" src="docs/left.png" alt="Left window with the blue core"><img width="49%" src="docs/right.png" alt="Right window continuing the same stream to the orange core"></p>
+
+</details>
 
 ## Inside the field
 
