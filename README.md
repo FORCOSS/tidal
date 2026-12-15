@@ -1,5 +1,7 @@
 # Tidal
 
+**[Try Tidal in your browser](https://forcoss.github.io/tidal/)**
+
 Drag two stars together until they share a ring. Then open a second browser window and pull the same stream across your desktop.
 
 <picture>
@@ -11,7 +13,7 @@ Drag two stars together until they share a ring. Then open a second browser wind
 
 The demo combines synchronized captures of two Chrome windows on a virtual desktop. The window frames and pointer were added during editing.
 
-## Run it
+## Run it locally
 
 With Node.js 22 or newer, run `npm start` and open [127.0.0.1:4173](http://127.0.0.1:4173/). No install step is needed to play. Use HTTP or HTTPS so the browser can load native modules and share an origin.
 
@@ -54,7 +56,7 @@ The browser checks use the installed stable Google Chrome through Playwright Cor
 
 ## GitHub Pages
 
-Run `npm run build` and use the contents of `dist/` as the Pages site root. The static files use relative URLs and include the license. A Pages deployment can upload this directory as its artifact. No deploy step runs locally.
+The [Pages workflow](.github/workflows/pages.yml) runs the unit tests and builds the site on every push to `main`. It publishes only `dist/` to [forcoss.github.io/tidal](https://forcoss.github.io/tidal/). You can also start a deployment manually from the Actions tab.
 
 ## Limits
 
