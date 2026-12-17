@@ -1,5 +1,6 @@
+import { createAudio } from './audio.js'
 import { palettes, paint } from './field.js'
-import { clamp, layout, newer, phase, prune, viewport } from './world.js'
+import { clamp, connection, layout, links, newer, phase, prune, viewport } from './world.js'
 
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas')
@@ -11,11 +12,14 @@ const swatches = [...document.querySelectorAll('#palette button')]
 for (const svg of document.querySelectorAll('svg')) svg.setAttribute('viewBox', '0 0 24 24')
 
 const id = Date.now() + '-' + Math.random().toString(36).slice(2)
-const self = { id, view: viewport(window), pins: [] }
+let chromeOffsetY = 0
+const self = { id, view: viewport(window, chromeOffsetY), pins: [] }
 const peers = new Map()
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const audio = createAudio()
 let state = { author: id, version: 0, mode: 0, palette: 0, paused: reduced.matches, epoch: Date.now(), time: 0 }
 let pulses = [], cores = [], dirty = true, lastDraw = 0, dpr = 0, selected = 0, drag
+let pointer = null
 let bus, active = true
 let count = 0
 
@@ -31,6 +35,18 @@ function send(kind, extra = {}) {
   bus?.postMessage({ kind, self, state, ...extra })
 }
 
+function syncAudio() {
+  if (!audio.enabled) return
+  let strength = 0, proximity = 0
+  for (const [i, j] of links(cores)) {
+    const info = connection(cores[i], cores[j])
+    if (info.strength > strength) strength = info.strength
+    const prox = clamp(1.6 - info.distance / info.scale, 0, 1)
+    if (prox > proximity) proximity = prox
+  }
+  audio.sync({ strength, proximity, paused: state.paused, hidden: document.hidden })
+}
+
 function update(patch) {
   state = { ...state, version: state.version + 1, author: id, ...patch }
   controls()
@@ -39,6 +55,7 @@ function update(patch) {
 
 function controls() {
   dirty = true
+  if (state.paused) pointer = null
   const label = state.paused ? 'Play motion' : 'Pause motion'
   const button = $('#pause')
   button.title = button.ariaLabel = label
@@ -51,6 +68,7 @@ function controls() {
     peers.size ? 'Move the windows closer or drag your core' :
     matchMedia('(pointer: coarse)').matches ? 'Drag a core or tap anywhere to pulse' : 'Drag a core or click anywhere to pulse'
   $('#status').textContent = !peers.size ? 'Solo' : peers.size + 1 + ' linked'
+  syncAudio()
 }
 
 function pause(paused) {
@@ -65,12 +83,49 @@ swatches.forEach((b, palette) => {
   b.style.setProperty('--b', palettes[palette][1])
   b.onclick = () => update({ palette })
 })
-function reset() {
+
+function toggleSound() {
+  const on = audio.toggle(!state.paused && !document.hidden)
+  const button = $('#sound')
+  button.ariaPressed = String(on)
+  button.title = button.ariaLabel = on ? 'Mute sound' : 'Turn sound on'
+  button.innerHTML = '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4Z"/>' + (on
+    ? '<path d="M15.5 8.5a5 5 0 0 1 0 7m3-9.5a8.5 8.5 0 0 1 0 12"/>'
+    : '<path d="m16 9.5 4 5m0-5-4 5"/>') + '</svg>'
+  syncAudio()
+}
+$('#sound').onclick = toggleSound
+
+function reset(local = false) {
   self.pins = []
   pulses = []
+  if (local) {
+    chromeOffsetY = 0
+    self.view = viewport(window, 0)
+  }
   dirty = true
 }
-$('#reset').onclick = () => { reset(); send('reset') }
+$('#reset').onclick = () => { reset(true); send('reset') }
+
+function capture() {
+  if (dirty) {
+    const view = viewport(window, chromeOffsetY)
+    cores = layout([self, ...peers.values()])
+    const t = phase(state, Date.now())
+    paint(ctx, view, cores, t, state, pulses, state.paused ? null : pointer)
+    dirty = false
+  }
+  const pattern = ['orbit', 'braid', 'bloom'][state.mode] || 'orbit'
+  const palette = ['dusk', 'lagoon', 'solar'][state.palette] || 'dusk'
+  const link = document.createElement('a')
+  link.download = `tidal-${pattern}-${palette}.png`
+  link.href = canvas.toDataURL('image/png')
+  document.body.append(link)
+  link.click()
+  link.remove()
+}
+$('#capture').onclick = capture
+
 $('#expand').hidden = !document.fullscreenEnabled
 $('#expand').onclick = async () => {
   try {
@@ -101,8 +156,11 @@ function join() {
         controls()
       }
       if (kind === 'hello') send('sync')
-      if (kind === 'pulse') pulses = [...pulses.slice(-5), data.pulse]
-      if (kind === 'reset') { reset(); send('sync') }
+      if (kind === 'pulse') {
+        pulses = [...pulses.slice(-5), data.pulse]
+        audio.pulse(state.paused, document.hidden)
+      }
+      if (kind === 'reset') { reset(false); send('sync') }
     }
     dirty = true
   }
@@ -120,7 +178,25 @@ window.addEventListener('pageshow', event => { if (event.persisted) join() })
 setInterval(() => {
   prune(peers, Date.now())
   send('sync')
-}, 900)
+}, 250)
+window.addEventListener('focus', () => {
+  self.view = viewport(window, chromeOffsetY)
+  send('sync')
+})
+window.addEventListener('blur', () => { pointer = null })
+window.addEventListener('resize', () => {
+  self.view = viewport(window, chromeOffsetY)
+  dirty = true
+  send('sync')
+})
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    self.view = viewport(window, chromeOffsetY)
+    dirty = true
+  }
+  send('sync')
+  syncAudio()
+})
 
 $('#open').onclick = () => {
   if (!bus) return inform('This browser cannot link windows. Try a current desktop browser.')
@@ -153,6 +229,7 @@ function pulse(x, y) {
   const pulse = { x, y, start: phase(state, Date.now()) }
   pulses = [...pulses.slice(-5), pulse]
   dirty = true
+  audio.pulse(state.paused, document.hidden)
   send('pulse', { pulse })
 }
 function hit(event) {
@@ -172,27 +249,70 @@ canvas.onpointermove = event => {
   if (!event.isPrimary) return
   if (drag) move(selected, event.clientX + drag.dx, event.clientY + drag.dy)
   else canvas.style.cursor = hit(event) ? 'grab' : 'crosshair'
+  if (!state.paused) {
+    pointer = { x: self.view.x + event.clientX, y: self.view.y + event.clientY }
+    dirty = true
+  }
 }
+canvas.onpointerup = event => {
+  if (event.pointerType === 'touch') pointer = null
+}
+canvas.onpointerleave = () => { pointer = null; dirty = true }
+canvas.onpointercancel = () => { pointer = null; dirty = true }
 canvas.onlostpointercapture = () => { drag = undefined; canvas.style.cursor = 'crosshair' }
+
 canvas.onkeydown = event => {
+  if (dialog.open) return
   const core = cores.find(c => c.id === id && c.slot === selected)
   if (!core) return
+  if (event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+    event.preventDefault()
+    chromeOffsetY += event.key === 'ArrowUp' ? -4 : 4
+    self.view = viewport(window, chromeOffsetY)
+    dirty = true
+    send('sync')
+    return
+  }
   const { x, y } = self.view
-  if (event.code === 'Space') pulse(core.x, core.y)
+  if (event.code === 'Space') {
+    event.preventDefault()
+    pulse(core.x, core.y)
+  }
   if (event.code === 'KeyX' && !peers.size) selected = 1 - selected
   const delta = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowDown: [0, 12], ArrowUp: [0, -12] }[event.key]
-  if (delta) move(selected, core.x - x + delta[0], core.y - y + delta[1])
+  if (delta && !event.shiftKey) {
+    event.preventDefault()
+    move(selected, core.x - x + delta[0], core.y - y + delta[1])
+  }
 }
+
+window.addEventListener('keydown', event => {
+  if (dialog.open || event.metaKey || event.ctrlKey || event.altKey) return
+  if (event.key === '?') {
+    event.preventDefault()
+    dialog.showModal()
+    return
+  }
+  if (event.shiftKey || event.repeat) return
+  const key = event.key.toLowerCase()
+  if (key === 'p') pause(!state.paused)
+  else if (key === '1' || key === '2' || key === '3') update({ mode: Number(key) - 1 })
+  else if (key === 'c') update({ palette: (state.palette + 1) % palettes.length })
+  else if (key === 'r') { reset(true); send('reset') }
+  else if (key === 'f' && document.fullscreenEnabled) $('#expand').click()
+  else if (key === 'm') toggleSound()
+})
 
 function frame(now) {
   requestAnimationFrame(frame)
   if (!active) return
-  const view = viewport(window)
+  const view = viewport(window, chromeOffsetY)
   const ratio = Math.min(devicePixelRatio, 2.5)
-  if (ratio !== dpr || view.w !== self.view.w || view.h !== self.view.h) {
+  const cw = Math.round(view.w * ratio), ch = Math.round(view.h * ratio)
+  if (ratio !== dpr || canvas.width !== cw || canvas.height !== ch) {
     dpr = ratio
-    canvas.width = Math.round(view.w * ratio)
-    canvas.height = Math.round(view.h * ratio)
+    canvas.width = cw
+    canvas.height = ch
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     dirty = true
   }
@@ -211,9 +331,10 @@ function frame(now) {
   lastDraw = now
   dirty = false
   cores = layout([self, ...peers.values()])
+  syncAudio()
   const t = phase(state, Date.now())
   pulses = pulses.filter(p => t - p.start < 3)
-  paint(ctx, view, cores, t, state, pulses)
+  paint(ctx, view, cores, t, state, pulses, state.paused ? null : pointer)
 }
 controls()
 join()

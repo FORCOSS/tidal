@@ -46,10 +46,45 @@ async function compare(a, b) {
   return p
 }
 
-async function popup(page) {
+async function popup(page, expected = '2 linked') {
   const [other] = await Promise.all([page.waitForEvent('popup'), page.click('#open')])
-  await Promise.all([page, other].map(p => status(p, '2 linked')))
+  await Promise.all([page, other].map(p => status(p, expected)))
   return other
+}
+
+async function checkLayout(page) {
+  const report = await page.evaluate(() => {
+    const overflowX = document.documentElement.scrollWidth > window.innerWidth
+    const boxes = els => els.filter(el => el.offsetParent !== null).map(el => {
+      const r = el.getBoundingClientRect()
+      return { id: el.id || el.textContent.trim(), l: r.left, r: r.right, t: r.top, b: r.bottom }
+    })
+    const overlap = list => {
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i], b = list[j]
+          if (a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1) return [a.id, b.id]
+        }
+      }
+      return null
+    }
+    const headerItems = boxes([...document.querySelectorAll('header h1, header #status, header nav button')])
+    const footerItems = boxes([...document.querySelectorAll('footer #palette, footer .center, footer .tools')])
+    const toolItems = boxes([...document.querySelectorAll('footer .tools button')])
+    const outOfBounds = [...headerItems, ...footerItems].find(b => b.l < 0 || b.r > window.innerWidth + .5) || null
+    return {
+      overflowX,
+      headerOverlap: overlap(headerItems),
+      footerOverlap: overlap(footerItems),
+      toolOverlap: overlap(toolItems),
+      outOfBounds
+    }
+  })
+  assert.equal(report.overflowX, false, 'no horizontal overflow')
+  assert.equal(report.headerOverlap, null, 'no header overlap')
+  assert.equal(report.footerOverlap, null, 'no footer overlap')
+  assert.equal(report.toolOverlap, null, 'no tools overlap')
+  assert.equal(report.outOfBounds, null, 'controls stay within viewport')
 }
 
 async function context(options) {
@@ -104,15 +139,64 @@ try {
   await other.click('#pause')
   await page.waitForSelector('[aria-label="Play motion"]')
   await compare(page, other)
+  // Moving mouse on a paused canvas leaves cursor wake completely inactive.
+  const pausedSnap = await sample(page, region)
+  await page.mouse.move(220, 200)
+  await frame(page)
+  assert.deepEqual(await sample(page, region), pausedSnap)
+  // Third linked window uses smart topology and 4-color palette while staying deterministic.
+  const third = await popup(page, '3 linked')
+  await status(other, '3 linked')
+  await third.waitForSelector('[aria-label="Play motion"]')
+  await compare(page, third)
+  await third.close()
+  await Promise.all([page, other].map(p => status(p, '2 linked')))
   await other.close()
   await status(page, 'Solo')
   const reopened = await popup(page)
   await reopened.waitForSelector('button:text("Braid")[aria-pressed=true]')
   await page.close()
   await status(reopened, 'Solo')
-  await reopened.click('#help')
+  // Sound toggle and M shortcut
+  await reopened.click('#sound')
+  await reopened.waitForSelector('#sound[aria-pressed="true"]')
+  await reopened.keyboard.press('m')
+  await reopened.waitForSelector('#sound[aria-pressed="false"]')
+  // Global keyboard shortcuts and dialog guard
+  await reopened.keyboard.press('3')
+  await reopened.waitForSelector('button:text("Bloom")[aria-pressed=true]')
+  await reopened.keyboard.press('c')
+  await reopened.waitForSelector('button[title="Solar"][aria-pressed=true]')
+  const [download] = await Promise.all([reopened.waitForEvent('download'), reopened.click('#capture')])
+  assert.equal(download.suggestedFilename(), 'tidal-bloom-solar.png')
+  await reopened.keyboard.press('p')
+  await reopened.waitForSelector('[aria-label="Pause motion"]')
+  await reopened.keyboard.press('p')
+  await reopened.waitForSelector('[aria-label="Play motion"]')
+  await reopened.keyboard.press('?')
+  await reopened.waitForSelector('dialog[open]')
+  await reopened.keyboard.press('c')
+  await reopened.waitForSelector('button[title="Solar"][aria-pressed=true]')
   await reopened.keyboard.press('Escape')
   await reopened.waitForSelector('dialog', { state: 'hidden' })
+  // Canvas-focused Shift+ArrowUp calibration and #reset
+  await frame(reopened)
+  const beforeCalib = await sample(reopened, region)
+  await reopened.locator('canvas').focus()
+  await reopened.keyboard.press('Shift+ArrowUp')
+  await frame(reopened)
+  assert.ok((await sample(reopened, region)).some((v, i) => v !== beforeCalib[i]))
+  await reopened.click('#reset')
+  await frame(reopened)
+  assert.deepEqual(await sample(reopened, region), beforeCalib)
+  // R shortcut also resets calibration and positions
+  await reopened.locator('canvas').focus()
+  await reopened.keyboard.press('Shift+ArrowDown')
+  await frame(reopened)
+  assert.ok((await sample(reopened, region)).some((v, i) => v !== beforeCalib[i]))
+  await reopened.keyboard.press('r')
+  await frame(reopened)
+  assert.deepEqual(await sample(reopened, region), beforeCalib)
   await c.close()
 
   const mobile = await context({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce', hasTouch: true })
@@ -121,11 +205,17 @@ try {
   await phone.goto(url)
   await phone.waitForSelector('[aria-label="Play motion"]')
   await frame(phone)
+  await checkLayout(phone)
   const frozen = await sample(phone, region)
   await frame(phone)
   assert.deepEqual(await sample(phone, region), frozen)
   assert.equal(await phone.locator('canvas').evaluate(canvas => canvas.width), 780)
   await shot(phone, 'mobile')
+  await phone.setViewportSize({ width: 365, height: 667 })
+  await phone.waitForFunction(() => document.querySelector('canvas').width === 730)
+  await checkLayout(phone)
+  await phone.setViewportSize({ width: 390, height: 844 })
+  await phone.waitForFunction(() => document.querySelector('canvas').width === 780)
   await phone.tap('#open')
   await phone.waitForSelector('aside:has-text("Popup blocked")')
   await phone.tap('aside button')
@@ -136,6 +226,7 @@ try {
   assert.ok((await sample(phone, region)).some((v, i) => v !== frozen[i]))
   await phone.setViewportSize({ width: 844, height: 390 })
   await phone.waitForFunction(() => document.querySelector('canvas').width === 1688)
+  await checkLayout(phone)
   await shot(phone, 'landscape')
   await mobile.close()
 
@@ -177,7 +268,15 @@ try {
   const wide = await desktop.newPage()
   await wide.goto(url)
   await frame(wide)
+  await checkLayout(wide)
   await shot(wide, 'solo')
+  for (const [w, h] of [[731, 700], [730, 700], [630, 500], [500, 500]]) {
+    await wide.setViewportSize({ width: w, height: h })
+    await frame(wide)
+    await checkLayout(wide)
+  }
+  await wide.setViewportSize({ width: 1280, height: 800 })
+  await frame(wide)
   await wide.click('button:text("Bloom")')
   await wide.mouse.move(5, 180)
   await shot(wide, 'bloom')

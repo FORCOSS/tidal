@@ -2,10 +2,10 @@ export const lifetime = 5000
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 
 // Browser chrome is not exposed directly. Assume symmetric borders and a top toolbar.
-export function viewport(win) {
+export function viewport(win, offsetY = 0) {
   const w = win.innerWidth, h = win.innerHeight
   const border = Math.max(0, (win.outerWidth - w) / 2)
-  return { x: win.screenX + border, y: win.screenY + Math.max(0, win.outerHeight - h - border), w, h }
+  return { x: win.screenX + border, y: win.screenY + Math.max(0, win.outerHeight - h - border) + offsetY, w, h }
 }
 
 export function prune(peers, now) {
@@ -31,7 +31,7 @@ export function layout(windows) {
                       : Math.min(w * .29, available * .36)
     return {
       id, slot, x: x + (pin ? pin.x * w : w / 2 + dx),
-      y: y + (pin ? pin.y * h : top + available / 2 + dy), size, color: i % 2
+      y: y + (pin ? pin.y * h : top + available / 2 + dy), size, color: i % 4
     }
   })
 }
@@ -41,6 +41,41 @@ export function connection(a, b) {
   const scale = (a.size + b.size) / 2
   const strength = clamp(1.48 - distance / (scale * 4.8), .08, 1)
   return { distance, strength, scale }
+}
+
+/** Deterministic MST (Kruskal) plus close neighbor links, capped at cores.length + 2. */
+export function links(cores) {
+  const n = cores.length
+  if (n <= 1) return []
+  if (n === 2) return [[0, 1]]
+  const pairs = []
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const { distance, scale } = connection(cores[i], cores[j])
+      pairs.push({ i, j, distance, scale })
+    }
+  }
+  pairs.sort((a, b) => a.distance - b.distance || a.i - b.i || a.j - b.j)
+  const parent = Array.from({ length: n }, (_, i) => i)
+  const find = x => (parent[x] === x ? x : (parent[x] = find(parent[x])))
+  const result = []
+  const used = new Set()
+  for (let k = 0; k < pairs.length && result.length < n - 1; k++) {
+    const { i, j } = pairs[k]
+    const ri = find(i), rj = find(j)
+    if (ri !== rj) {
+      parent[ri] = rj
+      result.push([i, j])
+      used.add(k)
+    }
+  }
+  const cap = n + 2
+  for (let k = 0; k < pairs.length && result.length < cap; k++) {
+    if (used.has(k)) continue
+    const { i, j, distance, scale } = pairs[k]
+    if (distance < scale * 3.4) result.push([i, j])
+  }
+  return result
 }
 
 export const phase = (state, now) => state.time + (state.paused ? 0 : (now - state.epoch) / 1000)

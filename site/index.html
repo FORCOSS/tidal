@@ -16,6 +16,7 @@
     <span id="status" role="status">Solo</span>
     <nav aria-label="Window controls">
       <button id="help" aria-label="How to play" title="How to play"><svg><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 2.8v.1"/></svg></button>
+      <button id="sound" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false"><svg><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m16 9.5 4 5m0-5-4 5"/></svg></button>
       <button id="pause" aria-label="Pause motion" title="Pause motion"><svg><path d="M9 6v12m6-12v12" stroke-width="3.3"/></svg></button>
       <button id="open"><svg><rect x="9" y="4" width="12" height="12" rx="2"/><path d="M15 19v.5a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2v-9a1 1 0 0 1 1-1h1.5"/></svg>Open window</button>
     </nav>
@@ -36,6 +37,7 @@
       </div>
     </div>
     <div class="tools">
+      <button id="capture" title="Save snapshot" aria-label="Save snapshot"><svg><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button>
       <button id="reset" title="Reset positions" aria-label="Reset positions"><svg><path d="M4 5v5h5M4.6 9a8 8 0 1 1 .3 7"/></svg></button>
       <button id="expand" title="Full screen" aria-label="Full screen"><svg><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
     </div>
@@ -46,7 +48,8 @@
     <p>Drag a bright core to bend the current. Tap empty space to send a wave through the dust. Bring the two cores close to form a luminous ring.</p>
     <p><strong>Open window</strong> gives each window a core. Move the windows side by side, then overlap them. Close one to return to solo.</p>
     <p>If you get a tab, drag it into its own window. Keep both windows at the same zoom on one display for the closest match.</p>
-    <p>With the field focused, use the arrow keys to move a core and Space to pulse. In solo, press X to switch cores.</p>
+    <p>With the field focused, use the arrow keys to move a core, Shift+Up/Down to nudge vertical window alignment, Space to pulse, and X in solo to switch cores.</p>
+    <p>Shortcuts: P pause, 1–3 patterns, C colors, M sound, R reset, F full screen, ? help.</p>
   </dialog>
 </body>
 </html>
