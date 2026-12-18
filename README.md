@@ -9,7 +9,7 @@ Drag two stars together until they share a ring. Then open a second browser wind
   <img src="docs/two-windows.webp" width="800" alt="Two browser windows move together, sharing a continuous stream of blue and orange particles.">
 </picture>
 
-[Download the 15-second demo](https://github.com/FORCOSS/tidal/raw/refs/heads/main/docs/two-windows.mp4) · MP4 · 1280 × 800 · 30 fps · 3.1 MiB
+[Download the 15-second demo](https://github.com/FORCOSS/tidal/raw/refs/heads/main/docs/two-windows.mp4) · MP4 · 1280 × 800 · 30 fps · 3.6 MiB
 
 The demo combines synchronized captures of two Chrome windows on a virtual desktop. The window frames and pointer were added during editing.
 
